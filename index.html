@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enfoque y hábitos — Pomodoro, matriz Eisenhower y rachas</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f1ea; color: #222; line-height: 1.5; }
+  header { background: #2f6b4f; color: #fff; padding: 20px 16px; text-align: center; }
+  header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  header p { margin: 0; opacity: .9; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 8px; font-size: 1.2rem; }
+  .nota { color: #555; font-size: .9rem; }
+  button { cursor: pointer; border: 1px solid #2f6b4f; background: #2f6b4f; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 1rem; }
+  button.secundario { background: #fff; color: #2f6b4f; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select { padding: 8px; border: 1px solid #bbb; border-radius: 8px; font-size: 1rem; }
+  /* Pomodoro */
+  .modos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .modos button.activo { background: #1d4d36; }
+  #reloj { font-size: 4rem; font-weight: 700; text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .controles { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .progreso { text-align: center; color: #555; margin-top: 8px; }
+  /* Matriz */
+  .matriz { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .matriz { grid-template-columns: 1fr; } }
+  .cuadrante { border-radius: 10px; padding: 10px; min-height: 140px; }
+  .cuadrante h3 { margin: 0 0 8px; font-size: 1rem; }
+  .cuadrante ul { list-style: none; margin: 0; padding: 0; }
+  .cuadrante li { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 8px; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; cursor: grab; }
+  .cuadrante li.arrastrando { opacity: .4; }
+  .cuadrante li span { flex: 1; }
+  .cuadrante li button { padding: 2px 8px; font-size: .85rem; }
+  .q-hacer { background: #fdecea; border: 1px solid #f2b8b5; }
+  .q-programar { background: #e8f0fe; border: 1px solid #aecbfa; }
+  .q-delegar { background: #fff8e1; border: 1px solid #ffe082; }
+  .q-eliminar { background: #f0f0f0; border: 1px solid #ccc; }
+  .cuadrante.sobre { outline: 2px dashed #2f6b4f; }
+  .agregar-tarea { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .agregar-tarea input { flex: 1; min-width: 180px; }
+  /* Hábitos */
+  .habito { display: flex; gap: 8px; align-items: center; border: 1px solid #ddd; border-radius: 8px; padding: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .habito .nombre { flex: 1; font-weight: 600; }
+  .habito.hecho-hoy { background: #e6f4ea; }
+  .rachas { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+  .rachas div { background: #eef7f0; border-radius: 8px; padding: 8px 14px; }
+  .rachas strong { font-size: 1.4rem; display: block; }
+  .mapa { display: flex; gap: 3px; overflow-x: auto; padding: 4px 0; }
+  .columna-semana { display: flex; flex-direction: column; gap: 3px; }
+  .dia { width: 13px; height: 13px; border-radius: 3px; background: #ebedf0; cursor: pointer; }
+  .dia.n1 { background: #9be9a8; }
+  .dia.n2 { background: #40c463; }
+  .dia.n3 { background: #30a14e; }
+  .dia.n4 { background: #216e39; }
+  .dia.vacio { background: transparent; cursor: default; }
+  .leyenda { font-size: .85rem; color: #555; display: flex; gap: 6px; align-items: center; }
+  /* Respaldo */
+  .fila-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+  #resumen-semana { white-space: pre-wrap; background: #f7f7f7; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Enfoque y hábitos</h1>
+  <p>Pomodoro, matriz de Eisenhower y rachas de hábitos. Todo se guarda en tu navegador, nada sale de aquí.</p>
+</header>
+<main>
+
+<section id="pomodoro">
+  <h2>Temporizador Pomodoro</h2>
+  <div class="modos">
+    <button type="button" data-modo="focus" class="activo">Enfoque (25 min)</button>
+    <button type="button" data-modo="short">Descanso (5 min)</button>
+    <button type="button" data-modo="long">Descanso largo (15 min)</button>
+  </div>
+  <div id="reloj">25:00</div>
+  <div class="controles">
+    <button type="button" id="btn-iniciar">Iniciar</button>
+    <button type="button" id="btn-pausa" class="secundario">Pausa</button>
+    <button type="button" id="btn-reiniciar" class="secundario">Reiniciar</button>
+    <button type="button" id="btn-sonido" class="secundario">Probar sonido</button>
+  </div>
+  <p class="progreso" id="progreso-pomodoro">Pomodoros completados hoy: 0</p>
+  <p class="nota">El temporizador calcula el tiempo restante comparando con la hora objetivo, así que aunque cambies de pestaña no se atrasa. El sonido se genera en tu navegador, no descarga ningún archivo.</p>
+</section>
+
+<section id="matriz">
+  <h2>Matriz de Eisenhower</h2>
+  <p class="nota">Arrastra las tareas entre cuadrantes para priorizar. También puedes moverlas con el menú de cada tarea.</p>
+  <div class="agregar-tarea">
+    <input type="text" id="nueva-tarea" placeholder="Escribe una tarea..." maxlength="120">
+    <select id="cuadrante-nueva">
+      <option value="hacer">Urgente / Importante</option>
+      <option value="programar">No urgente / Importante</option>
+      <option value="delegar">Urgente / No importante</option>
+      <option value="eliminar">No urgente / No importante</option>
+    </select>
+    <button type="button" id="btn-agregar-tarea">Agregar</button>
+  </div>
+  <div class="matriz">
+    <div class="cuadrante q-hacer" data-cuadrante="hacer">
+      <h3>1. Hacer ahora — Urgente / Importante</h3>
+      <ul id="lista-hacer"></ul>
+    </div>
+    <div class="cuadrante q-programar" data-cuadrante="programar">
+      <h3>2. Programar — No urgente / Importante</h3>
+      <ul id="lista-programar"></ul>
+    </div>
+    <div class="cuadrante q-delegar" data-cuadrante="delegar">
+      <h3>3. Delegar — Urgente / No importante</h3>
+      <ul id="lista-delegar"></ul>
+    </div>
+    <div class="cuadrante q-eliminar" data-cuadrante="eliminar">
+      <h3>4. Eliminar — No urgente / No importante</h3>
+      <ul id="lista-eliminar"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="habitos">
+  <h2>Hábitos diarios</h2>
+  <div class="rachas">
+    <div>Racha actual<strong id="racha-actual">0 días</strong></div>
+    <div>Récord histórico<strong id="racha-record">0 días</strong></div>
+    <div>Días con hábitos este año<strong id="dias-activos">0</strong></div>
+  </div>
+  <div id="lista-habitos"></div>
+  <div class="agregar-tarea">
+    <input type="text" id="nuevo-habito" placeholder="Nuevo hábito (ej. Estudiar 30 min)" maxlength="60">
+    <button type="button" id="btn-agregar-habito">Agregar hábito</button>
+  </div>
+  <p class="nota">Haz clic en un día del mapa para marcar o quitar ese hábito en esa fecha. Elige primero el hábito:</p>
+  <select id="habito-seleccionado"></select>
+  <div class="mapa" id="mapa-calor" aria-label="Mapa de calor del año"></div>
+  <p class="leyenda">Menos <span class="dia"></span><span class="dia n1"></span><span class="dia n2"></span><span class="dia n3"></span><span class="dia n4"></span> Más</p>
+</section>
+
+<section id="respaldo">
+  <h2>Estadísticas y respaldo</h2>
+  <div class="fila-botones">
+    <button type="button" id="btn-resumen">Ver resumen de la semana</button>
+    <button type="button" id="btn-exportar-txt" class="secundario">Exportar resumen (.txt)</button>
+    <button type="button" id="btn-exportar-json" class="secundario">Exportar respaldo (.json)</button>
+    <button type="button" id="btn-importar-json" class="secundario">Importar respaldo (.json)</button>
+    <input type="file" id="archivo-importar" accept=".json,application/json" hidden>
+  </div>
+  <div id="resumen-semana" hidden></div>
+</section>
+
+</main>
+<script>
+/* ===== Funciones puras (se pueden probar en Node sin navegador) ===== */
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+/* Fecha local YYYY-MM-DD. Nunca usar toISOString() (UTC): en México
+   las 11:30 p. m. locales ya son el día siguiente en UTC. */
+function formatLocalDate(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function parseLocalDate(s) {
+  var p = s.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2]);
+}
+
+function addDays(d, n) {
+  var c = new Date(d.getTime());
+  c.setDate(c.getDate() + n);
+  return c;
+}
+
+function prevDayStr(s) {
+  return formatLocalDate(addDays(parseLocalDate(s), -1));
+}
+
+/* Temporizador: el tiempo restante se calcula contra la hora objetivo
+   (endTime), nunca restando 1 segundo por ciclo, para que no se atrase
+   cuando el navegador frena setInterval() en pestañas en segundo plano. */
+function timerRemainingMs(endTime, now) {
+  return Math.max(0, endTime - now);
+}
+
+function formatMMSS(ms) {
+  var s = Math.floor(ms / 1000);
+  return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+}
+
+var DURATIONS = { focus: 25 * 60 * 1000, short: 5 * 60 * 1000, long: 15 * 60 * 1000 };
+
+/* Después de un enfoque, descanso largo cada 4 pomodoros; si no, corto.
+   Después de un descanso, vuelve el enfoque. */
+function nextModeAfter(mode, pomodorosDone) {
+  if (mode === 'focus') {
+    return (pomodorosDone % 4 === 0) ? 'long' : 'short';
+  }
+  return 'focus';
+}
+
+/* Mover una tarea de cuadrante (lo que hace el drag & drop). */
+function moveTask(tasks, id, quadrant) {
+  return tasks.map(function (t) {
+    return t.id === id ? Object.assign({}, t, { quadrant: quadrant }) : t;
+  });
+}
+
+/* Racha actual: días seguidos con al menos un hábito, contando hacia
+   atrás desde hoy (o desde ayer si hoy aún no se marca nada). */
+function computeStreak(doneDates, todayStr) {
+  var set = doneDates instanceof Set ? doneDates : new Set(doneDates);
+  var d = parseLocalDate(todayStr);
+  if (!set.has(todayStr)) { d = addDays(d, -1); }
+  var streak = 0;
+  while (set.has(formatLocalDate(d))) {
+    streak++;
+    d = addDays(d, -1);
+  }
+  return streak;
+}
+
+/* Récord histórico: la racha más larga, usando aritmética de calendario
+   local (a prueba de cambios de horario de verano). */
+function computeRecord(doneDates) {
+  var set = doneDates instanceof Set ? doneDates : new Set(doneDates);
+  var days = Array.from(set).sort();
+  var best = 0;
+  days.forEach(function (s) {
+    if (!set.has(prevDayStr(s))) {
+      var cur = 1;
+      var d = parseLocalDate(s);
+      while (set.has(formatLocalDate(addDays(d, 1)))) {
+        cur++;
+        d = addDays(d, 1);
+      }
+      if (cur > best) { best = cur; }
+    }
+  });
+  return best;
+}
+
+/* Días de un año completo, en orden, como YYYY-MM-DD local. */
+function yearDates(year) {
+  var out = [];
+  var d = new Date(year, 0, 1);
+  while (d.getFullYear() === year) {
+    out.push(formatLocalDate(d));
+    d = addDays(d, 1);
+  }
+  return out;
+}
+
+/* Semana de lunes a domingo que contiene a todayStr. */
+function weekDates(todayStr) {
+  var d = parseLocalDate(todayStr);
+  var dow = (d.getDay() + 6) % 7; /* lunes = 0 */
+  var mon = addDays(d, -dow);
+  var out = [];
+  for (var i = 0; i < 7; i++) { out.push(formatLocalDate(addDays(mon, i))); }
+  return out;
+}
+
+function combinedDoneDays(habits) {
+  var set = new Set();
+  habits.forEach(function (h) {
+    Object.keys(h.done || {}).forEach(function (d) { set.add(d); });
+  });
+  return set;
+}
+
+function habitsDoneOn(habits, dateStr) {
+  var n = 0;
+  habits.forEach(function (h) { if (h.done && h.done[dateStr]) { n++; } });
+  return n;
+}
+
+function toggleHabitDay(habit, dateStr) {
+  habit.done = habit.done || {};
+  if (habit.done[dateStr]) { delete habit.done[dateStr]; }
+  else { habit.done[dateStr] = true; }
+  return habit;
+}
+
+function exportStateJSON(state) {
+  return JSON.stringify(state, null, 2);
+}
+
+function importStateJSON(json) {
+  var s = JSON.parse(json);
+  if (!s || typeof s !== 'object' || !Array.isArray(s.tasks) || !Array.isArray(s.habits)) {
+    throw new Error('Respaldo inválido: faltan tareas o hábitos.');
+  }
+  return s;
+}
+
+function uid() {
+  return 'id' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+}
+
+/* ===== Estado y persistencia (localStorage) ===== */
+var STORAGE_KEY = 'pomodoro-eisenhower-habitos-v1';
+
+function defaultState() {
+  return {
+    tasks: [],
+    habits: [
+      { id: uid(), name: 'Estudiar 30 minutos', done: {} },
+      { id: uid(), name: 'Hacer ejercicio', done: {} },
+      { id: uid(), name: 'Tomar agua', done: {} }
+    ],
+    focusLog: [], /* { date: 'YYYY-MM-DD', minutes: 25 } */
+    pomodorosToday: { date: formatLocalDate(new Date()), count: 0 },
+    timer: { mode: 'focus', running: false, endTime: null, remainingMs: DURATIONS.focus }
+  };
+}
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { return defaultState(); }
+    var s = importStateJSON(raw);
+    if (!s.focusLog) { s.focusLog = []; }
+    if (!s.pomodorosToday) { s.pomodorosToday = { date: formatLocalDate(new Date()), count: 0 }; }
+    if (!s.timer) { s.timer = { mode: 'focus', running: false, endTime: null, remainingMs: DURATIONS.focus }; }
+    return s;
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, exportStateJSON(state)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
+}
+
+/* ===== Audio: campana sintetizada con ondas seno (sin archivos) ===== */
+var audioCtx = null;
+
+function ensureAudio() {
+  var AC = (typeof AudioContext !== 'undefined') ? AudioContext :
+    (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null);
+  if (!AC) { return null; }
+  if (!audioCtx) { audioCtx = new AC(); }
+  if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+  return audioCtx;
+}
+
+/* Dos tonos de campana (880 y 1174.66 Hz) con envolvente de volumen. */
+function playBell() {
+  var ctx = ensureAudio();
+  if (!ctx) { return; }
+  var now = ctx.currentTime;
+  [880, 1174.66].forEach(function (freq, i) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    var t0 = now + i * 0.35;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(0.25, t0 + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + 1.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 1.3);
+  });
+}
+
+/* ===== Arranque de la interfaz (solo si hay navegador) ===== */
+var state = null;
+var tickId = null;
+
+if (typeof document !== 'undefined' && document.getElementById) {
+
+  state = loadState();
+  /* Si el temporizador quedó corriendo al cerrar, se reanuda desde endTime. */
+  if (state.timer.running && state.timer.endTime && state.timer.endTime > Date.now()) {
+    startTick();
+  } else if (state.timer.running) {
+    state.timer.running = false;
+    state.timer.remainingMs = DURATIONS[state.timer.mode];
+    state.timer.endTime = null;
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ----- Pomodoro ----- */
+  function renderTimer() {
+    var ms = state.timer.running
+      ? timerRemainingMs(state.timer.endTime, Date.now())
+      : state.timer.remainingMs;
+    $('reloj').textContent = formatMMSS(ms);
+    document.querySelectorAll('.modos button').forEach(function (b) {
+      b.classList.toggle('activo', b.getAttribute('data-modo') === state.timer.mode);
+    });
+    var today = formatLocalDate(new Date());
+    var count = (state.pomodorosToday.date === today) ? state.pomodorosToday.count : 0;
+    $('progreso-pomodoro').textContent = 'Pomodoros completados hoy: ' + count +
+      ' · Modo actual: ' + ({ focus: 'Enfoque', short: 'Descanso', long: 'Descanso largo' })[state.timer.mode];
+    $('btn-iniciar').disabled = state.timer.running;
+  }
+
+  function startTick() {
+    if (tickId) { clearInterval(tickId); }
+    tickId = setInterval(function () {
+      var remaining = timerRemainingMs(state.timer.endTime, Date.now());
+      if (remaining <= 0) {
+        clearInterval(tickId);
+        tickId = null;
+        finishBlock();
+      }
+      renderTimer();
+    }, 250);
+  }
+
+  function finishBlock() {
+    var finished = state.timer.mode;
+    state.timer.running = false;
+    state.timer.endTime = null;
+    if (finished === 'focus') {
+      var today = formatLocalDate(new Date());
+      if (state.pomodorosToday.date !== today) { state.pomodorosToday = { date: today, count: 0 }; }
+      state.pomodorosToday.count++;
+      state.focusLog.push({ date: today, minutes: 25 });
+      state.timer.mode = nextModeAfter('focus', state.pomodorosToday.count);
+    } else {
+      state.timer.mode = 'focus';
+    }
+    state.timer.remainingMs = DURATIONS[state.timer.mode];
+    saveState();
+    playBell();
+    renderTimer();
+    alert(finished === 'focus'
+      ? 'Se acabó el enfoque. Toca un descanso.'
+      : 'Se acabó el descanso. A enfocarse de nuevo.');
+  }
+
+  document.querySelectorAll('.modos button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      ensureAudio();
+      if (state.timer.running) { return; }
+      state.timer.mode = b.getAttribute('data-modo');
+      state.timer.remainingMs = DURATIONS[state.timer.mode];
+      saveState();
+      renderTimer();
+    });
+  });
+
+  $('btn-iniciar').addEventListener('click', function () {
+    ensureAudio(); /* el audio solo se permite tras interacción del usuario */
+    if (state.timer.running) { return; }
+    state.timer.running = true;
+    state.timer.endTime = Date.now() + state.timer.remainingMs;
+    saveState();
+    startTick();
+    renderTimer();
+  });
+
+  $('btn-pausa').addEventListener('click', function () {
+    if (!state.timer.running) { return; }
+    state.timer.remainingMs = timerRemainingMs(state.timer.endTime, Date.now());
+    state.timer.running = false;
+    state.timer.endTime = null;
+    if (tickId) { clearInterval(tickId); tickId = null; }
+    saveState();
+    renderTimer();
+  });
+
+  $('btn-reiniciar').addEventListener('click', function () {
+    if (tickId) { clearInterval(tickId); tickId = null; }
+    state.timer.running = false;
+    state.timer.endTime = null;
+    state.timer.remainingMs = DURATIONS[state.timer.mode];
+    saveState();
+    renderTimer();
+  });
+
+  $('btn-sonido').addEventListener('click', function () { playBell(); });
+
+  /* ----- Matriz de Eisenhower ----- */
+  var CUADRANTES = ['hacer', 'programar', 'delegar', 'eliminar'];
+  var ETIQUETAS = {
+    hacer: 'Urgente / Importante',
+    programar: 'No urgente / Importante',
+    delegar: 'Urgente / No importante',
+    eliminar: 'No urgente / No importante'
+  };
+
+  function renderMatrix() {
+    CUADRANTES.forEach(function (q) {
+      var ul = $('lista-' + q);
+      ul.innerHTML = '';
+      state.tasks.filter(function (t) { return t.quadrant === q; }).forEach(function (t) {
+        var li = document.createElement('li');
+        li.draggable = true;
+        li.setAttribute('data-id', t.id);
+        var span = document.createElement('span');
+        span.textContent = t.text;
+        var sel = document.createElement('select');
+        sel.setAttribute('aria-label', 'Mover tarea a otro cuadrante');
+        CUADRANTES.forEach(function (opt) {
+          var o = document.createElement('option');
+          o.value = opt;
+          o.textContent = ETIQUETAS[opt];
+          if (opt === q) { o.selected = true; }
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', function () {
+          state.tasks = moveTask(state.tasks, t.id, sel.value);
+          saveState();
+          renderMatrix();
+        });
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = 'Quitar';
+        del.addEventListener('click', function () {
+          state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+          saveState();
+          renderMatrix();
+        });
+        li.appendChild(span);
+        li.appendChild(sel);
+        li.appendChild(del);
+        li.addEventListener('dragstart', function (ev) {
+          ev.dataTransfer.setData('text/plain', t.id);
+          li.classList.add('arrastrando');
+        });
+        li.addEventListener('dragend', function () { li.classList.remove('arrastrando'); });
+        ul.appendChild(li);
+      });
+    });
+  }
+
+  document.querySelectorAll('.cuadrante').forEach(function (zona) {
+    zona.addEventListener('dragover', function (ev) {
+      ev.preventDefault();
+      zona.classList.add('sobre');
+    });
+    zona.addEventListener('dragleave', function () { zona.classList.remove('sobre'); });
+    zona.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      zona.classList.remove('sobre');
+      var id = ev.dataTransfer.getData('text/plain');
+      var destino = zona.getAttribute('data-cuadrante');
+      if (!id || !destino) { return; }
+      state.tasks = moveTask(state.tasks, id, destino);
+      saveState();
+      renderMatrix();
+    });
+  });
+
+  function agregarTarea() {
+    var texto = $('nueva-tarea').value.trim();
+    if (!texto) { return; }
+    state.tasks.push({ id: uid(), text: texto, quadrant: $('cuadrante-nueva').value });
+    $('nueva-tarea').value = '';
+    saveState();
+    renderMatrix();
+  }
+  $('btn-agregar-tarea').addEventListener('click', agregarTarea);
+  $('nueva-tarea').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { agregarTarea(); } });
+
+  /* ----- Hábitos y mapa de calor ----- */
+  function renderHabits() {
+    var hoy = formatLocalDate(new Date());
+    var lista = $('lista-habitos');
+    lista.innerHTML = '';
+    state.habits.forEach(function (h) {
+      var div = document.createElement('div');
+      div.className = 'habito' + ((h.done && h.done[hoy]) ? ' hecho-hoy' : '');
+      var nombre = document.createElement('span');
+      nombre.className = 'nombre';
+      nombre.textContent = h.name;
+      var racha = document.createElement('span');
+      racha.textContent = 'Racha: ' + computeStreak(Object.keys(h.done || {}), hoy) + ' días';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = (h.done && h.done[hoy]) ? 'Hecho hoy ✓' : 'Marcar hoy';
+      btn.addEventListener('click', function () {
+        toggleHabitDay(h, hoy);
+        saveState();
+        renderHabits();
+        renderHeatmap();
+      });
+      var quitar = document.createElement('button');
+      quitar.type = 'button';
+      quitar.className = 'secundario';
+      quitar.textContent = 'Quitar';
+      quitar.addEventListener('click', function () {
+        state.habits = state.habits.filter(function (x) { return x.id !== h.id; });
+        saveState();
+        renderHabits();
+        renderHeatmap();
+      });
+      div.appendChild(nombre);
+      div.appendChild(racha);
+      div.appendChild(btn);
+      div.appendChild(quitar);
+      lista.appendChild(div);
+    });
+
+    var sel = $('habito-seleccionado');
+    sel.innerHTML = '';
+    state.habits.forEach(function (h) {
+      var o = document.createElement('option');
+      o.value = h.id;
+      o.textContent = h.name;
+      sel.appendChild(o);
+    });
+
+    var dias = combinedDoneDays(state.habits);
+    $('racha-actual').textContent = computeStreak(dias, hoy) + ' días';
+    $('racha-record').textContent = computeRecord(dias) + ' días';
+    $('dias-activos').textContent = Array.from(dias).filter(function (d) {
+      return d.indexOf(String(new Date().getFullYear())) === 0;
+    }).length;
+  }
+
+  function renderHeatmap() {
+    var year = new Date().getFullYear();
+    var dias = yearDates(year);
+    var mapa = $('mapa-calor');
+    mapa.innerHTML = '';
+    var totalHabitos = Math.max(1, state.habits.length);
+    /* Columnas por semana, empezando en domingo. */
+    var primerDia = new Date(year, 0, 1);
+    var hueco = primerDia.getDay(); /* 0 = domingo */
+    var semanas = [];
+    var actual = [];
+    for (var i = 0; i < hueco; i++) { actual.push(null); }
+    dias.forEach(function (d) {
+      actual.push(d);
+      if (actual.length === 7) { semanas.push(actual); actual = []; }
+    });
+    if (actual.length) {
+      while (actual.length < 7) { actual.push(null); }
+      semanas.push(actual);
+    }
+    semanas.forEach(function (semana) {
+      var col = document.createElement('div');
+      col.className = 'columna-semana';
+      semana.forEach(function (d) {
+        var celda = document.createElement('div');
+        if (d === null) {
+          celda.className = 'dia vacio';
+        } else {
+          var n = habitsDoneOn(state.habits, d);
+          var nivel = n === 0 ? 0 : Math.min(4, Math.ceil((n / totalHabitos) * 4));
+          celda.className = 'dia' + (nivel ? ' n' + nivel : '');
+          celda.title = d + ' · ' + n + ' de ' + totalHabitos + ' hábitos';
+          celda.setAttribute('data-fecha', d);
+          celda.addEventListener('click', function () {
+            var habito = state.habits.find(function (x) { return x.id === $('habito-seleccionado').value; });
+            if (!habito) { return; }
+            toggleHabitDay(habito, d);
+            saveState();
+            renderHabits();
+            renderHeatmap();
+          });
+        }
+        col.appendChild(celda);
+      });
+      mapa.appendChild(col);
+    });
+  }
+
+  $('btn-agregar-habito').addEventListener('click', function () {
+    var nombre = $('nuevo-habito').value.trim();
+    if (!nombre) { return; }
+    state.habits.push({ id: uid(), name: nombre, done: {} });
+    $('nuevo-habito').value = '';
+    saveState();
+    renderHabits();
+    renderHeatmap();
+  });
+
+  /* ----- Estadísticas y respaldo ----- */
+  function resumenSemana() {
+    var hoy = formatLocalDate(new Date());
+    var semana = weekDates(hoy);
+    var enSemana = {};
+    semana.forEach(function (d) { enSemana[d] = true; });
+    var pomodoros = 0;
+    var minutos = 0;
+    state.focusLog.forEach(function (e) {
+      if (enSemana[e.date]) { pomodoros++; minutos += e.minutes; }
+    });
+    var habitosSemana = 0;
+    semana.forEach(function (d) { habitosSemana += habitsDoneOn(state.habits, d); });
+    var lineas = [
+      'Resumen de la semana (' + semana[0] + ' a ' + semana[6] + ')',
+      'Pomodoros completados: ' + pomodoros,
+      'Minutos de enfoque: ' + minutos,
+      'Hábitos completados en la semana: ' + habitosSemana,
+      'Tareas pendientes por cuadrante:'
+    ];
+    CUADRANTES.forEach(function (q) {
+      var n = state.tasks.filter(function (t) { return t.quadrant === q; }).length;
+      lineas.push('  - ' + ETIQUETAS[q] + ': ' + n);
+    });
+    return lineas.join('\n');
+  }
+
+  function descargar(nombre, contenido, tipo) {
+    var blob = new Blob([contenido], { type: tipo || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+  }
+
+  $('btn-resumen').addEventListener('click', function () {
+    var div = $('resumen-semana');
+    div.textContent = resumenSemana();
+    div.hidden = false;
+  });
+  $('btn-exportar-txt').addEventListener('click', function () {
+    descargar('resumen-semana.txt', resumenSemana());
+  });
+  $('btn-exportar-json').addEventListener('click', function () {
+    descargar('respaldo-enfoque-habitos.json', exportStateJSON(state), 'application/json');
+  });
+  $('btn-importar-json').addEventListener('click', function () { $('archivo-importar').click(); });
+  $('archivo-importar').addEventListener('change', function (ev) {
+    var archivo = ev.target.files && ev.target.files[0];
+    if (!archivo) { return; }
+    var lector = new FileReader();
+    lector.onload = function () {
+      try {
+        state = importStateJSON(String(lector.result));
+        if (tickId) { clearInterval(tickId); tickId = null; }
+        if (state.timer.running && state.timer.endTime && state.timer.endTime > Date.now()) { startTick(); }
+        else { state.timer.running = false; state.timer.endTime = null; }
+        saveState();
+        renderTimer();
+        renderMatrix();
+        renderHabits();
+        renderHeatmap();
+        alert('Respaldo importado correctamente.');
+      } catch (err) {
+        alert('No se pudo importar: ' + err.message);
+      }
+    };
+    lector.readAsText(archivo);
+    ev.target.value = '';
+  });
+
+  renderTimer();
+  renderMatrix();
+  renderHabits();
+  renderHeatmap();
+}
+</script>
+</body>
+</html>
